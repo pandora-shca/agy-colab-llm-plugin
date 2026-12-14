@@ -1,0 +1,10 @@
+{
+  "name": "agy-colab-llm-plugin",
+  "displayName": "AGY Colab LLM",
+  "description": "Provision headless Google Colab GPU runtimes (T4/L4/A100), serve Ollama or Hugging Face GGUF models behind a Bearer-authenticated proxy over Cloudflare Tunnel or Tailscale Serve, and manage them from an interactive MCP App dashboard.",
+  "suggestedPrompts": [
+    "Open the Colab LLM dashboard",
+    "Check the health and loaded models of my Colab LLM endpoint",
+    "List active Google Colab runtimes and available GPU specs"
+  ]
+}

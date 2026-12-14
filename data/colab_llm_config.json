@@ -1,0 +1,19 @@
+{
+  "t4_models": [
+    "qwen2.5-coder:1.5b",
+    "qwen3-vl:8b"
+  ],
+  "l4_or_a100_models": [
+    "qwen3-coder:30b"
+  ],
+  "named_tunnel_hostname": "",
+  "endpoint_transport": "cloudflare",
+  "tailscale_hostname": "colab-llm",
+  "tailscale_secret_name": "TAILSCALE_AUTHKEY",
+  "ollama_keep_alive": "30m",
+  "ollama_context_length": 32768,
+  "ollama_max_loaded_models": 1,
+  "ollama_flash_attention": true,
+  "ollama_kv_cache_type": "q8_0",
+  "preferred_accelerator": "L4"
+}

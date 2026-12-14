@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AGY Colab LLM Dashboard</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 14px;
+      background: var(--color-background-primary, #0f1117);
+      color: var(--color-text-primary, #e6edf3);
+      font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--color-border-primary, #2b313c);
+    }
+    .title { font-size: 15px; font-weight: 600; margin: 0; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--color-background-secondary, #1b202b);
+      border: 1px solid var(--color-border-primary, #2b313c);
+    }
+    .badge.ok { color: var(--color-text-success, #3fb950); border-color: var(--color-border-success, #2ea043); }
+    .badge.warn { color: var(--color-text-warning, #d29922); border-color: var(--color-border-warning, #9e6a03); }
+    .badge.err { color: var(--color-text-danger, #f85149); border-color: var(--color-border-danger, #da3633); }
+    .card {
+      background: var(--color-background-secondary, #161b22);
+      border: 1px solid var(--color-border-primary, #2b313c);
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+    .card h3 {
+      margin: 0 0 8px 0;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--color-text-secondary, #8b949e);
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .inline-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .inline-row > input,
+    .inline-row > select {
+      flex: 1;
+      min-width: 0;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      word-break: break-all;
+    }
+    .hint {
+      font-size: 11px;
+      color: var(--color-text-secondary, #8b949e);
+      margin-top: 4px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    button, select, input, textarea {
+      font-family: inherit;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--color-border-primary, #30363d);
+      background: var(--color-background-primary, #0d1117);
+      color: var(--color-text-primary, #e6edf3);
+      padding: 6px 10px;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 500;
+      background: var(--color-background-tertiary, #21262d);
+    }
+    button.primary {
+      background: #1f6feb;
+      border-color: #388bfd;
+      color: #ffffff;
+    }
+    button.danger {
+      background: #8e1519;
+      border-color: #f85149;
+      color: #ffffff;
+    }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    label { display: block; font-size: 11px; color: var(--color-text-secondary, #8b949e); margin: 6px 0 3px; }
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      color: var(--color-text-primary, #e6edf3);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    input[type="text"], select.full, textarea { width: 100%; }
+    .hidden { display: none; }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+    .chip {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--color-background-tertiary, #21262d);
+      border: 1px solid var(--color-border-primary, #30363d);
+    }
+    .log {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--color-text-secondary, #8b949e);
+      white-space: pre-wrap;
+      max-height: 120px;
+      overflow-y: auto;
+    }
+    details.card summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--color-text-secondary, #8b949e);
+      list-style: none;
+    }
+    details.card summary::-webkit-details-marker { display: none; }
+    details.card summary::before { content: "▸ "; }
+    details.card[open] summary::before { content: "▾ "; }
+    .cheat-body { margin-top: 8px; font-size: 12px; }
+    .cheat-body h4 { margin: 10px 0 4px; font-size: 12px; color: var(--color-text-primary, #e6edf3); }
+    .cheat-body table { width: 100%; border-collapse: collapse; margin: 4px 0 8px; font-size: 11px; }
+    .cheat-body th, .cheat-body td {
+      text-align: left;
+      padding: 4px 6px;
+      border-bottom: 1px solid var(--color-border-primary, #2b313c);
+    }
+    .cheat-body code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      background: var(--color-background-primary, #0d1117);
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+    .cheat-body ul { margin: 4px 0 6px; padding-left: 16px; }
+    .cheat-body li { margin-bottom: 3px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h2 class="title">AGY Colab LLM</h2>
+    <span id="statusBadge" class="badge warn">Checking...</span>
+  </div>
+
+  <div class="card">
+    <h3>Active Endpoint (data/llm_endpoints.json)</h3>
+    <div class="row"><span>Base URL</span><span id="baseUrl" class="mono">—</span></div>
+    <div class="row"><span>Runtime</span><span id="runtimeName" class="mono">—</span></div>
+    <div class="row"><span>Primary Model</span><span id="primaryModel" class="mono">—</span></div>
+    <div class="row"><span>Quota Project</span><span id="quotaProject" class="mono">—</span></div>
+    <div class="row"><span>Latency</span><span id="latency" class="mono">—</span></div>
+    <div><label>Loaded Models</label><div id="modelsChips" class="chips"></div></div>
+    <div class="controls">
+      <select id="accelSelect" aria-label="GPU Accelerator">
+        <option value="L4">L4 (24 GB)</option>
+        <option value="T4">T4 (16 GB)</option>
+        <option value="A100">A100 (40/80 GB)</option>
+      </select>
+      <button id="startBtn" class="primary">Start Colab Ollama</button>
+      <button id="restartBtn" class="danger">Remove &amp; Restart</button>
+      <button id="stopBtn">Stop / Purge</button>
+      <button id="healthBtn">Check Health</button>
+      <button id="refreshBtn">Refresh</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Model Repository &amp; Selector</h3>
+    <div class="grid-2">
+      <div>
+        <label for="repoSelect">Model Repository</label>
+        <select id="repoSelect" class="full">
+          <option value="ollama">Ollama Official Library</option>
+          <option value="huggingface">Hugging Face GGUF (hf.co)</option>
+        </select>
+      </div>
+      <div>
+        <label for="targetTierSelect">Apply To GPU Tier</label>
+        <select id="targetTierSelect" class="full">
+          <option value="l4">L4 / A100 (&gt;= 18 GB)</option>
+          <option value="t4">T4 (&lt; 18 GB)</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="hfSearchRow" class="hidden">
+      <label for="hfSearchInput">Search Hugging Face GGUF Repos</label>
+      <div class="inline-row">
+        <input id="hfSearchInput" type="text" placeholder="e.g. qwen3 coder, devstral, deepseek" />
+        <button id="hfSearchBtn">Fetch</button>
+      </div>
+    </div>
+
+    <label for="modelSelect">Available Models</label>
+    <select id="modelSelect" class="full"></select>
+    <div id="modelNote" class="hint">Select a model to set as primary or add to your GPU tier list.</div>
+    <div class="controls">
+      <button id="setPrimaryModelBtn" class="primary">Set as Primary (1 Model)</button>
+      <button id="addModelBtn">+ Add to Tier List</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Endpoint Transport &amp; Server Tuning (data/colab_llm_config.json)</h3>
+    <label for="t4Models">T4 Models (&lt; 18 GB VRAM, comma-separated)</label>
+    <input id="t4Models" type="text" />
+    <label for="l4Models">L4 / A100 Models (&gt;= 18 GB VRAM, comma-separated)</label>
+    <input id="l4Models" type="text" />
+
+    <div class="grid-2">
+      <div>
+        <label for="transportSelect">Endpoint Transport</label>
+        <select id="transportSelect" class="full">
+          <option value="cloudflare">Cloudflare Tunnel</option>
+          <option value="tailscale">Tailscale Serve (Private Tailnet)</option>
+        </select>
+      </div>
+      <div id="tailscaleHostGroup">
+        <label for="tailscaleHost">Tailscale Hostname</label>
+        <input id="tailscaleHost" type="text" placeholder="colab-llm" />
+      </div>
+    </div>
+
+    <div id="tunnelHostGroup">
+      <label for="tunnelHost">Named Cloudflare Tunnel Hostname (optional)</label>
+      <input id="tunnelHost" type="text" placeholder="e.g. colab-llm.yourdomain.com (leave empty for Quick Tunnel)" />
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label for="ctxSelect">Context Length (OLLAMA_CONTEXT_LENGTH)</label>
+        <select id="ctxSelect" class="full">
+          <option value="8192">8,192 (8K)</option>
+          <option value="16384">16,384 (16K)</option>
+          <option value="32768">32,768 (32K — L4 sweet spot)</option>
+          <option value="65536">65,536 (64K — A100 / Q4 KV)</option>
+        </select>
+      </div>
+      <div>
+        <label for="kvCacheSelect">KV Cache Type (OLLAMA_KV_CACHE_TYPE)</label>
+        <select id="kvCacheSelect" class="full">
+          <option value="q8_0">q8_0 (balanced, ~50% VRAM savings)</option>
+          <option value="q4_0">q4_0 (max context headroom)</option>
+          <option value="f16">f16 (full precision, high VRAM)</option>
+        </select>
+      </div>
+      <div>
+        <label for="maxLoadedSelect">Max Loaded Models</label>
+        <select id="maxLoadedSelect" class="full">
+          <option value="1">1 (recommended for 24B–32B on L4)</option>
+          <option value="2">2 (multi-model / embeddings sidecar)</option>
+          <option value="3">3 (A100 / small models)</option>
+        </select>
+      </div>
+      <div>
+        <label for="keepAliveInput">Keep Alive (OLLAMA_KEEP_ALIVE)</label>
+        <input id="keepAliveInput" type="text" placeholder="30m" />
+      </div>
+    </div>
+
+    <label class="checkbox-label">
+      <input id="flashAttnToggle" type="checkbox" checked />
+      Enable Flash Attention (OLLAMA_FLASH_ATTENTION=1 — required for Q8/Q4 KV cache)
+    </label>
+
+    <div class="controls">
+      <button id="saveCfgBtn" class="primary">Save Config</button>
+    </div>
+  </div>
+
+  <details class="card">
+    <summary>LLM Server Configuration Cheatsheet</summary>
+    <div class="cheat-body">
+      <h4>GPU VRAM Budgets</h4>
+      <table>
+        <thead>
+          <tr><th>GPU</th><th>VRAM</th><th>Best Single Model</th><th>Recommended Tuning</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>T4</td><td>16 GB</td><td><code>qwen2.5-coder:14b</code> / <code>qwen3-vl:8b</code></td><td>16K ctx, <code>q8_0</code> KV, max 1–2</td></tr>
+          <tr><td>L4</td><td>24 GB</td><td><code>qwen3-coder:30b</code> / <code>devstral-small-2:24b</code></td><td>32K ctx, <code>q8_0</code> KV, Flash Attn ON, max 1</td></tr>
+          <tr><td>A100</td><td>40/80 GB</td><td><code>qwen2.5-coder:32b</code> / 64K ctx</td><td>64K ctx, <code>q8_0</code>/<code>f16</code> KV, max 1–2</td></tr>
+        </tbody>
+      </table>
+
+      <h4>Adjustable Ollama Knobs</h4>
+      <ul>
+        <li><code>OLLAMA_CONTEXT_LENGTH</code>: Higher context increases KV cache VRAM. Use <code>32768</code> on L4 with 30B MoE; drop to <code>16384</code> if OOM.</li>
+        <li><code>OLLAMA_KV_CACHE_TYPE</code>: <code>q8_0</code> halves KV VRAM with negligible quality loss; <code>q4_0</code> stretches context further. Requires Flash Attention ON.</li>
+        <li><code>OLLAMA_MAX_LOADED_MODELS</code>: Set to <code>1</code> for big 24B–32B models so Ollama never swaps weights mid-session.</li>
+        <li><code>OLLAMA_KEEP_ALIVE</code>: Duration weights stay resident (<code>30m</code>, <code>60m</code>, or <code>-1</code> to pin).</li>
+      </ul>
+
+      <h4>Model Repositories</h4>
+      <ul>
+        <li><strong>Ollama Official:</strong> Standard tags like <code>qwen3-coder:30b</code>, <code>devstral-small-2:24b</code>.</li>
+        <li><strong>Hugging Face GGUF:</strong> Native Ollama pull via <code>hf.co/&lt;org&gt;/&lt;repo&gt;:&lt;quant&gt;</code> (e.g. <code>:Q4_K_M</code>, <code>:Q8_0</code>, <code>:IQ4_XS</code>).</li>
+      </ul>
+
+      <h4>Tailscale vs Cloudflare Tunnel</h4>
+      <ul>
+        <li><strong>Tailscale Serve:</strong> Private tailnet HTTPS URL (<code>https://colab-llm.&lt;tailnet&gt;.ts.net/v1</code>) with zero public exposure and stable hostname. Requires <code>TAILSCALE_AUTHKEY</code> or <code>TS_AUTHKEY</code> (reusable + ephemeral recommended) in <code>mcp_config.json</code> env or Colab Secrets.</li>
+        <li><strong>Cloudflare Tunnel:</strong> Quick Tunnel works with zero setup (ephemeral URL); set <code>CLOUDFLARE_TUNNEL_TOKEN</code> + Named Hostname for a fixed public URL.</li>
+      </ul>
+
+      <h4>LiteLLM &amp; Open WebUI (Docker / Podman on Same Host)</h4>
+      <ul>
+        <li><strong>LiteLLM UI:</strong> Provider = <code>OpenAI-Compatible Endpoints</code>, API Base = Base URL above, API Key = <code>COLAB_API_KEY</code>, Model = <code>openai/&lt;model-tag&gt;</code>.</li>
+        <li><strong>Open WebUI → LiteLLM:</strong> Set OpenAI API Base URL to <code>http://host.docker.internal:4000/v1</code> (Docker), <code>http://host.containers.internal:4000/v1</code> (Podman), or <code>http://litellm:4000/v1</code> (shared container network) with your LiteLLM Master/Virtual Key.</li>
+      </ul>
+      <div class="hint">Full guide: <code>docs/LLM_SERVER_CHEATSHEET.md</code></div>
+    </div>
+  </details>
+
+  <div class="card">
+    <h3>Activity</h3>
+    <div id="activityLog" class="log">Ready.</div>
+  </div>
+
+  <script>
+    let rpcId = 1;
+    const pending = new Map();
+    let pollTimer = null;
+    let lastLoggedPhase = "";
+    let modelCatalog = { ollama: [], huggingface: [] };
+    let hfSearchResults = [];
+    let configDirty = false;
+
+    function stopPolling() {
+      if (pollTimer !== null) {
+        clearInterval(pollTimer);
+        pollTimer = null;
+      }
+    }
+
+    function ensurePolling() {
+      if (pollTimer !== null) return;
+      pollTimer = setInterval(async () => {
+        try {
+          const state = await callServerTool("app_get_dashboard_state", {});
+          renderState(state);
+          const job = (state && state.start_job) || {};
+          if (job.running) {
+            if (job.phase && job.phase !== lastLoggedPhase) {
+              lastLoggedPhase = job.phase;
+              logMsg(`Phase: ${job.phase}${job.runtime_name ? ` (${job.runtime_name})` : ""}`);
+            }
+          } else {
+            stopPolling();
+            lastLoggedPhase = "";
+            if (job.error) {
+              logMsg(`Start failed: ${job.error}`);
+            } else if (state.endpoint && state.endpoint.base_url) {
+              logMsg(`Live at ${state.endpoint.base_url}`);
+            }
+          }
+        } catch (err) {
+          logMsg("Poll error: " + err.message);
+        }
+      }, 3000);
+    }
+
+    function logMsg(msg) {
+      const el = document.getElementById("activityLog");
+      const ts = new Date().toLocaleTimeString();
+      el.textContent = `[${ts}] ${msg}\n` + el.textContent;
+    }
+
+    function applyHostStyles(ctx) {
+      if (!ctx) return;
+      if (ctx.theme) document.documentElement.dataset.theme = ctx.theme;
+      const vars = ctx.styles && ctx.styles.variables;
+      if (vars) {
+        for (const [k, v] of Object.entries(vars)) {
+          document.documentElement.style.setProperty(k, v);
+        }
+      }
+    }
+
+    function sendRpc(method, params) {
+      const id = rpcId++;
+      return new Promise((resolve, reject) => {
+        pending.set(id, { resolve, reject });
+        window.parent.postMessage({ jsonrpc: "2.0", id, method, params }, "*");
+      });
+    }
+
+    function sendNotify(method, params) {
+      window.parent.postMessage({ jsonrpc: "2.0", method, params }, "*");
+    }
+
+    async function callServerTool(name, args) {
+      const res = await sendRpc("tools/call", { name, arguments: args || {} });
+      if (res && res.structuredContent) return res.structuredContent;
+      if (res && Array.isArray(res.content) && res.content[0] && res.content[0].text) {
+        try { return JSON.parse(res.content[0].text); } catch { return { raw: res.content[0].text }; }
+      }
+      return res || {};
+    }
+
+    function currentRepoModels() {
+      const repo = document.getElementById("repoSelect").value;
+      if (repo === "huggingface") {
+        return hfSearchResults.length ? hfSearchResults : (modelCatalog.huggingface || []);
+      }
+      return modelCatalog.ollama || [];
+    }
+
+    function renderModelDropdown() {
+      const repo = document.getElementById("repoSelect").value;
+      const hfRow = document.getElementById("hfSearchRow");
+      hfRow.classList.toggle("hidden", repo !== "huggingface");
+
+      const sel = document.getElementById("modelSelect");
+      const prev = sel.value;
+      sel.textContent = "";
+      const items = currentRepoModels();
+      if (!items.length) {
+        const opt = document.createElement("option");
+        opt.value = "";
+        opt.textContent = "No models loaded";
+        sel.appendChild(opt);
+      } else {
+        for (const item of items) {
+          const opt = document.createElement("option");
+          opt.value = item.id;
+          const sizePart = item.size_gb ? ` · ~${item.size_gb}GB` : "";
+          const tierPart = item.tier ? `[${item.tier}] ` : "";
+          opt.textContent = `${tierPart}${item.id}${sizePart}`;
+          opt.dataset.note = item.note || "";
+          sel.appendChild(opt);
+        }
+        if (prev && Array.from(sel.options).some((o) => o.value === prev)) {
+          sel.value = prev;
+        }
+      }
+      updateSelectedModelNote();
+    }
+
+    function updateSelectedModelNote() {
+      const sel = document.getElementById("modelSelect");
+      const selected = sel.options[sel.selectedIndex];
+      const noteEl = document.getElementById("modelNote");
+      noteEl.textContent = (selected && selected.dataset.note) || "Select a model to set as primary or add to your GPU tier list.";
+    }
+
+    function updateTransportVisibility() {
+      const mode = document.getElementById("transportSelect").value;
+      document.getElementById("tailscaleHostGroup").style.opacity = mode === "tailscale" ? "1" : "0.6";
+      document.getElementById("tunnelHostGroup").style.opacity = mode === "cloudflare" ? "1" : "0.6";
+    }
+
+    function applyModelSelection(mode) {
+      const modelId = document.getElementById("modelSelect").value;
+      if (!modelId) return;
+      const tier = document.getElementById("targetTierSelect").value;
+      const input = document.getElementById(tier === "t4" ? "t4Models" : "l4Models");
+      const current = input.value.split(",").map((s) => s.trim()).filter(Boolean);
+      if (mode === "primary") {
+        input.value = modelId;
+        configDirty = true;
+        logMsg(`Set ${tier.toUpperCase()} primary model to ${modelId} (click Save Config to persist).`);
+      } else {
+        if (!current.includes(modelId)) current.push(modelId);
+        input.value = current.join(", ");
+        configDirty = true;
+        logMsg(`Added ${modelId} to ${tier.toUpperCase()} list (click Save Config to persist).`);
+      }
+    }
+
+    function renderState(data) {
+      if (!data) return;
+      const ep = data.endpoint || {};
+      const cfg = data.config || {};
+      const health = data.health || {};
+      const job = data.start_job || {};
+      const activeRuntime = ep.runtime_name || job.runtime_name || "";
+
+      if (data.model_catalog) {
+        modelCatalog = data.model_catalog;
+        renderModelDropdown();
+      }
+
+      document.getElementById("baseUrl").textContent = ep.base_url || "Not synced yet";
+      document.getElementById("runtimeName").textContent = activeRuntime || "—";
+      document.getElementById("startBtn").disabled = !!job.running;
+      document.getElementById("restartBtn").disabled = !!job.running;
+      document.getElementById("primaryModel").textContent = ep.model || "—";
+      document.getElementById("quotaProject").textContent = data.quota_project || "Unset";
+      document.getElementById("latency").textContent = health.latency_ms ? `${health.latency_ms} ms` : "—";
+
+      const badge = document.getElementById("statusBadge");
+      if (job.running) {
+        badge.textContent = `Starting (${job.phase || "working"})...`;
+        badge.className = "badge warn";
+      } else if (health.healthy) {
+        badge.textContent = "Online";
+        badge.className = "badge ok";
+      } else if (ep.base_url) {
+        badge.textContent = "Offline / Unreachable";
+        badge.className = "badge err";
+      } else {
+        badge.textContent = "Not Started";
+        badge.className = "badge warn";
+      }
+
+      const chips = document.getElementById("modelsChips");
+      chips.textContent = "";
+      const models = (health.models && health.models.length ? health.models : ep.models) || [];
+      if (!models.length) {
+        const none = document.createElement("span");
+        none.className = "chip";
+        none.textContent = "None";
+        chips.appendChild(none);
+      } else {
+        for (const m of models) {
+          const span = document.createElement("span");
+          span.className = "chip";
+          span.textContent = m;
+          chips.appendChild(span);
+        }
+      }
+
+      if (!configDirty) {
+        if (cfg.t4_models) document.getElementById("t4Models").value = cfg.t4_models.join(", ");
+        if (cfg.l4_or_a100_models) document.getElementById("l4Models").value = cfg.l4_or_a100_models.join(", ");
+        if (cfg.named_tunnel_hostname !== undefined) document.getElementById("tunnelHost").value = cfg.named_tunnel_hostname;
+        if (cfg.preferred_accelerator) document.getElementById("accelSelect").value = cfg.preferred_accelerator;
+        if (cfg.endpoint_transport) document.getElementById("transportSelect").value = cfg.endpoint_transport;
+        if (cfg.tailscale_hostname !== undefined) document.getElementById("tailscaleHost").value = cfg.tailscale_hostname;
+        if (cfg.ollama_context_length) {
+          const ctxEl = document.getElementById("ctxSelect");
+          const valStr = String(cfg.ollama_context_length);
+          if (Array.from(ctxEl.options).some((o) => o.value === valStr)) ctxEl.value = valStr;
+        }
+        if (cfg.ollama_kv_cache_type) document.getElementById("kvCacheSelect").value = cfg.ollama_kv_cache_type;
+        if (cfg.ollama_max_loaded_models) document.getElementById("maxLoadedSelect").value = String(cfg.ollama_max_loaded_models);
+        if (cfg.ollama_keep_alive !== undefined) document.getElementById("keepAliveInput").value = cfg.ollama_keep_alive;
+        if (cfg.ollama_flash_attention !== undefined) document.getElementById("flashAttnToggle").checked = !!cfg.ollama_flash_attention;
+        updateTransportVisibility();
+      }
+    }
+
+    window.addEventListener("message", (event) => {
+      const msg = event.data;
+      if (!msg || typeof msg !== "object") return;
+      if (msg.id && pending.has(msg.id)) {
+        const { resolve, reject } = pending.get(msg.id);
+        pending.delete(msg.id);
+        if (msg.error) reject(new Error(msg.error.message || "RPC error"));
+        else resolve(msg.result);
+        return;
+      }
+      if (msg.method === "ui/notifications/tool-result" && msg.params) {
+        renderState(msg.params.structuredContent);
+      } else if (msg.method === "ui/notifications/host-context-changed" && msg.params) {
+        applyHostStyles(msg.params);
+      }
+    });
+
+    async function init() {
+      try {
+        const initRes = await sendRpc("ui/initialize", {
+          protocolVersion: "2026-01-26",
+          appInfo: { name: "agy-colab-llm-plugin", version: "2.0.0" },
+          appCapabilities: {}
+        });
+        applyHostStyles(initRes && initRes.hostContext);
+        sendNotify("ui/notifications/initialized", {});
+        const state = await callServerTool("app_get_dashboard_state", {});
+        renderState(state);
+        if (state && state.start_job && state.start_job.running) {
+          ensurePolling();
+        }
+      } catch (err) {
+        logMsg("Init error: " + err.message);
+      }
+    }
+
+    document.getElementById("repoSelect").onchange = () => {
+      renderModelDropdown();
+    };
+
+    document.getElementById("modelSelect").onchange = () => {
+      updateSelectedModelNote();
+    };
+
+    for (const id of [
+      "t4Models", "l4Models", "tunnelHost", "transportSelect", "tailscaleHost",
+      "ctxSelect", "kvCacheSelect", "maxLoadedSelect", "keepAliveInput", "flashAttnToggle", "accelSelect"
+    ]) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("input", () => { configDirty = true; });
+        el.addEventListener("change", () => { configDirty = true; });
+      }
+    }
+
+    document.getElementById("transportSelect").onchange = () => {
+      configDirty = true;
+      updateTransportVisibility();
+    };
+
+    document.getElementById("setPrimaryModelBtn").onclick = () => applyModelSelection("primary");
+    document.getElementById("addModelBtn").onclick = () => applyModelSelection("add");
+
+    document.getElementById("hfSearchBtn").onclick = async () => {
+      const q = document.getElementById("hfSearchInput").value.trim();
+      if (!q) {
+        logMsg("Enter a Hugging Face search query first.");
+        return;
+      }
+      const btn = document.getElementById("hfSearchBtn");
+      btn.disabled = true;
+      logMsg(`Searching Hugging Face GGUF models for "${q}"...`);
+      try {
+        const res = await callServerTool("app_search_hf_models", { query: q, limit: 12 });
+        if (res && res.error) {
+          logMsg(`HF search error: ${res.error}`);
+        } else {
+          hfSearchResults = (res && res.models) || [];
+          renderModelDropdown();
+          logMsg(`Found ${hfSearchResults.length} Hugging Face GGUF repo(s).`);
+        }
+      } catch (err) {
+        logMsg("HF search failed: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    document.getElementById("refreshBtn").onclick = async () => {
+      logMsg("Refreshing dashboard state...");
+      const state = await callServerTool("app_get_dashboard_state", {});
+      renderState(state);
+      logMsg("Refreshed.");
+    };
+
+    document.getElementById("healthBtn").onclick = async () => {
+      logMsg("Checking endpoint health...");
+      const res = await callServerTool("app_check_health", {});
+      renderState(res);
+      logMsg(res.health && res.health.healthy ? `Healthy (${res.health.latency_ms} ms)` : `Unhealthy: ${(res.health && res.health.error) || "no response"}`);
+    };
+
+    document.getElementById("saveCfgBtn").onclick = async () => {
+      const btn = document.getElementById("saveCfgBtn");
+      btn.disabled = true;
+      const splitList = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
+      const t4 = splitList(document.getElementById("t4Models").value);
+      const l4 = splitList(document.getElementById("l4Models").value);
+      const host = document.getElementById("tunnelHost").value.trim();
+      const transport = document.getElementById("transportSelect").value;
+      const tsHost = document.getElementById("tailscaleHost").value.trim() || "colab-llm";
+      const ctxLen = parseInt(document.getElementById("ctxSelect").value, 10);
+      const kvType = document.getElementById("kvCacheSelect").value;
+      const maxLoaded = parseInt(document.getElementById("maxLoadedSelect").value, 10);
+      const keepAlive = document.getElementById("keepAliveInput").value.trim() || "30m";
+      const flashAttn = document.getElementById("flashAttnToggle").checked;
+      const accel = document.getElementById("accelSelect").value;
+
+      logMsg("Saving Colab LLM config...");
+      try {
+        const res = await callServerTool("app_update_model_lists", {
+          t4_models: t4,
+          l4_or_a100_models: l4,
+          named_tunnel_hostname: host,
+          endpoint_transport: transport,
+          tailscale_hostname: tsHost,
+          ollama_context_length: ctxLen,
+          ollama_max_loaded_models: maxLoaded,
+          ollama_keep_alive: keepAlive,
+          ollama_flash_attention: flashAttn,
+          ollama_kv_cache_type: kvType,
+          preferred_accelerator: accel,
+        });
+        configDirty = false;
+        renderState(res);
+        logMsg("Saved data/colab_llm_config.json.");
+      } catch (err) {
+        logMsg("Save failed: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    document.getElementById("startBtn").onclick = async () => {
+      const accel = document.getElementById("accelSelect").value;
+      const btn = document.getElementById("startBtn");
+      btn.disabled = true;
+      document.getElementById("restartBtn").disabled = true;
+      lastLoggedPhase = "";
+      logMsg(`Provisioning Colab ${accel} runtime and starting Ollama... (can take 2-4 min)`);
+      try {
+        const res = await callServerTool("app_start_server", { accelerator: accel });
+        renderState(res);
+        if (res && res.start_job && res.start_job.running) {
+          lastLoggedPhase = res.start_job.phase || "";
+          ensurePolling();
+        } else if (res.error) {
+          logMsg(`Error: ${res.error}`);
+        } else if (res.endpoint && res.endpoint.base_url) {
+          logMsg(`Live at ${res.endpoint.base_url}`);
+        }
+      } catch (err) {
+        logMsg("Start failed: " + err.message);
+        btn.disabled = false;
+        document.getElementById("restartBtn").disabled = false;
+      }
+    };
+
+    document.getElementById("restartBtn").onclick = async () => {
+      const accel = document.getElementById("accelSelect").value;
+      document.getElementById("startBtn").disabled = true;
+      document.getElementById("restartBtn").disabled = true;
+      lastLoggedPhase = "";
+      logMsg(`Purging all active/orphaned Colab runtimes and restarting ${accel}...`);
+      try {
+        const res = await callServerTool("app_restart_runtime", { accelerator: accel });
+        renderState(res);
+        const purgedCount = Array.isArray(res.purged_runtimes) ? res.purged_runtimes.length : 0;
+        logMsg(`Purged ${purgedCount} runtime(s); provisioning fresh ${accel}...`);
+        if (res && res.start_job && res.start_job.running) {
+          lastLoggedPhase = res.start_job.phase || "";
+          ensurePolling();
+        } else if (res.error) {
+          logMsg(`Error: ${res.error}`);
+        }
+      } catch (err) {
+        logMsg("Restart failed: " + err.message);
+        document.getElementById("startBtn").disabled = false;
+        document.getElementById("restartBtn").disabled = false;
+      }
+    };
+
+    document.getElementById("stopBtn").onclick = async () => {
+      const btn = document.getElementById("stopBtn");
+      btn.disabled = true;
+      stopPolling();
+      logMsg("Stopping and purging all Colab runtimes...");
+      try {
+        const res = await callServerTool("app_stop_runtime", {});
+        renderState(res);
+        const purgedCount = Array.isArray(res.purged_runtimes) ? res.purged_runtimes.length : 0;
+        logMsg(res.error ? `Error: ${res.error}` : `Purged ${purgedCount} runtime(s) and deactivated endpoint.`);
+      } catch (err) {
+        logMsg("Stop failed: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    init();
+  </script>
+</body>
+</html>

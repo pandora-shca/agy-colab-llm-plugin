@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+dist/
+build/
+
+# Secrets & local runtime state
+.env
+.env.*
+mcp_config.json
+data/llm_endpoints.json
+
+# Editor / OS
+*.swp
+*.swo
+.DS_Store

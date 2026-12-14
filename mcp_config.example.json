@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "agy-colab-llm-plugin": {
+      "command": "/path/to/agy-colab-llm-plugin/.venv/bin/python3",
+      "args": [
+        "/path/to/agy-colab-llm-plugin/scripts/colab_mcp_bridge.py"
+      ],
+      "env": {
+        "PYTHONPATH": "/path/to/agy-colab-llm-plugin",
+        "COLAB_QUOTA_PROJECT": "your-gcp-project-id",
+        "COLAB_API_KEY": "replace-with-a-strong-random-api-key",
+        "CLOUDFLARE_TUNNEL_TOKEN": "",
+        "TAILSCALE_AUTHKEY": ""
+      }
+    }
+  }
+}
